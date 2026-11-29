@@ -4,13 +4,19 @@ on:
   push:
     branches: [ release ]
 
+permissions:
+  contents: read
+
 jobs:
   tagging:
     runs-on: ubuntu-latest
+    # These push to the upstream repository with a deploy key, so they can only
+    # succeed there. Skipped on forks, where DEPLOY_KEY_PASSWORD does not exist.
+    if: github.repository == 'Authenticator-Extension/Authenticator'
     name: Release tagging
     
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         
       - run: bash scripts/tag.sh
         env:

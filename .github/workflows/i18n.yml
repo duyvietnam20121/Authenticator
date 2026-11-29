@@ -4,13 +4,19 @@ on:
   push:
     branches: [ dev ]
 
+permissions:
+  contents: read
+
 jobs:
   i18n-strings:
     runs-on: ubuntu-latest
+    # These push to the upstream repository with a deploy key, so they can only
+    # succeed there. Skipped on forks, where DEPLOY_KEY_PASSWORD does not exist.
+    if: github.repository == 'Authenticator-Extension/Authenticator'
     name: Process new i18n strings
     
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       
       - run: bash scripts/i18n.sh
         env:
