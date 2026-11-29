@@ -423,7 +423,7 @@
     "message": "启用自动锁定来保护您的数据。"
   },
   "advisor_insight_browser_sync_not_enabled": {
-    "message": "浏览器同步已被禁用。启用它以允许跨浏览器的帐户同步。"
+    "message": "浏览器同步已被禁用。启用它以允许跨浏览器的同步帐户。"
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "可以启用自动填充以自动将代码填充到网站中。"
@@ -468,13 +468,13 @@
     "message": "显示不可撤销的权限"
   },
   "permission_required": {
-    "message": "这是必需的权限，不能撤销。"
+    "message": "这是必须的权限，不可撤销。"
   },
   "permission_active_tab": {
     "message": "访问当前标签页以扫描二维码。"
   },
   "permission_storage": {
-    "message": "访问浏览器存储以存储帐户数据。"
+    "message": "访问浏览器存储以存储账户数据。"
   },
   "permission_identity": {
     "message": "用以登录第三方存储服务。"
@@ -486,7 +486,7 @@
     "message": "将脚本注入当前标签页以扫描二维码并允许自动填充功能生效。"
   },
   "permission_clipboard_write": {
-    "message": "剪贴板只写权限以当您点击该帐户时复制代码到剪贴板。"
+    "message": "剪贴板只写权限以当您点击该账户时复制代码到剪贴板。"
   },
   "permission_context_menus": {
     "message": "将身份验证器添加到右键菜单。"
@@ -516,9 +516,9 @@
     "message": "未知权限。如果您看到此消息，请发送错误报告。"
   },
   "phrase_wrong": {
-    "message": "Password incorrect"
+    "message": "密码不正确"
   },
   "activate_auto_filter": {
-    "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
+    "message": "警告：智能筛选器将域名与帐户松散匹配。在输入代码之前，请务必验证您是否在正确的网站上！"
   }
 }

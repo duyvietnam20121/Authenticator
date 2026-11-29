@@ -182,7 +182,7 @@
     "description": "Local Time is Too Far Off"
   },
   "remind_backup": {
-    "message": "Hesaplarınız için bir yedeğiniz var mı? Çok geç olana kadar beklemeyin!",
+    "message": "Hesaplarınızı yedeklediniz mi? Geç kalmadan önlem alın!",
     "description": "Remind Backup"
   },
   "capture_failed": {
@@ -190,7 +190,7 @@
     "description": "Capture Failed"
   },
   "capture_local_file_failed": {
-    "message": "Karekodu yerel bir dosyadan mı taramaya çalışıyorsunuz? Bunun yerine görsel karekod yedeğini içe aktar seçeneğini kullanın.",
+    "message": "Karekodu yerel bir dosyadan mı taramaya çalışıyorsunuz? Bunun yerine karekod görüntüsü yedeğini içe aktar seçeneğini kullanın.",
     "description": "Import QR image backup instead of scan local image"
   },
   "based_on_time": {
@@ -210,7 +210,7 @@
     "description": "Scale"
   },
   "export_info": {
-    "message": "Uyarı: Tüm yedeklemeler şifrelenmemiştir. Başka bir uygulamaya hesap eklemek ister misiniz? Herhangi bir hesabın sağ üst kısmındaki gizli karekod simgesine tıklayın.",
+    "message": "Uyarı: Tüm yedeklemeler şifrelenmemiş. Başka bir uygulamaya hesap eklemek ister misiniz? Herhangi bir hesabın sağ üst kısmındaki gizli karekod simgesine tıklayın.",
     "description": "Export menu info text"
   },
   "download_backup": {
@@ -226,7 +226,7 @@
     "description": "Import backup file."
   },
   "import_backup_qr": {
-    "message": "Görsel karekod yedeğini içe aktar",
+    "message": "Karekod görüntüsü yedeğini içe aktar",
     "description": "Import qr image backup."
   },
   "import_qr_images": {
@@ -278,7 +278,7 @@
     "description": "Search"
   },
   "popout": {
-    "message": "Açılır pencere modu",
+    "message": "Yeni pencerede aç",
     "description": "Make window turn into persistent popup"
   },
   "lock": {
@@ -408,7 +408,7 @@
     "message": "Yedekle"
   },
   "backup_file_info": {
-    "message": "Verilerinizi bir dosyaya yedekleyin."
+    "message": "Verilerinizi metin dosyasına yedekleyin."
   },
   "password_policy_default_hint": {
     "message": "Parolanız kuruluşunuzun güvenlik gereksinimlerini karşılamıyor. Daha fazla bilgi için yöneticinize başvurun."
@@ -426,7 +426,7 @@
     "message": "Tarayıcı eşitlemesi kapalı. Etkinleştirmek, hesapların tarayıcılar arasında eşitlenmesini sağlar."
   },
   "advisor_insight_auto_fill_not_enabled": {
-    "message": "Otomatik doldurma, kodları web sitelerine otomatik olarak doldurmak için etkinleştirilebilir."
+    "message": "Otomatik doldurma özelliği kodları web sitelerine otomatik olarak yapıştırmak için etkinleştirilebilir."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Akıllı filtreyi etkinleştirmek hesaplara hızlı erişim sağlar."
@@ -516,9 +516,9 @@
     "message": "Bilinmeyen yetki. Bu mesajı görürseniz bir hata raporu gönderin."
   },
   "phrase_wrong": {
-    "message": "Password incorrect"
+    "message": "Yanlış parola"
   },
   "activate_auto_filter": {
-    "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
+    "message": "Uyarı: Akıllı filtre, alan adını tahmini şekilde bir hesapla eşleştirir. Kodu girmeden önce doğru web sitesinde olduğunuzu her zaman doğrulayın."
   }
 }
