@@ -238,11 +238,11 @@
     "description": "Import backup code."
   },
   "import_otp_urls": {
-    "message": "Import OTP URLs",
+    "message": "ייבוא OTP URLs",
     "description": "Import OTP URLs. Shown as add account method."
   },
   "import_backup_qr_partly_failed": {
-    "message": "Import successful, but some QR codes could not be recognized.",
+    "message": "הייבוא ​​הצליח, אך לא הצלחנו לזהות כמה קודי QR.",
     "description": "Import successful, but some QR image cannot be recognized."
   },
   "import_backup_qr_in_batches": {
@@ -314,11 +314,11 @@
     "description": "Dark theme"
   },
   "theme_simple": {
-    "message": "Simple",
+    "message": "פשוט",
     "description": "Simple theme"
   },
   "theme_compact": {
-    "message": "Compact",
+    "message": "קומפקטי",
     "description": "Compact theme"
   },
   "theme_high_contrast": {
@@ -326,7 +326,7 @@
     "description": "High Contrast theme"
   },
   "theme_flat": {
-    "message": "Flat",
+    "message": "שטוח",
     "description": "Flat theme"
   },
   "storage_sync_info": {
@@ -342,11 +342,11 @@
     "description": "Sign in to 3rd party storage services"
   },
   "sign_in_business": {
-    "message": "Sign in (Business)",
+    "message": "כניסה (לעסקים)",
     "description": "Sign in to 3rd party storage services"
   },
   "onedrive_business_perms": {
-    "message": "Why do business accounts require more permissions?"
+    "message": "מדוע חשבונות עסקיים דורשים יותר הרשאות?"
   },
   "log_out": {
     "message": "צא מהמערכת",
@@ -414,7 +414,7 @@
     "message": "הסיסמא שסיפקת אינו עומדת בדרישות האבטחה של ארגונך. למידע נוסף, צור קשר עם המנהל."
   },
   "advisor": {
-    "message": "Advisor"
+    "message": "עצות"
   },
   "advisor_insight_password_not_set": {
     "message": "הגדר סיסמא כדי לשמור על המידע שלך."
@@ -426,99 +426,99 @@
     "message": "סנכרון בין דפדפנים מבוטל. אפשר זאת כדי לאפשר סנכרון חשבונות בין דפדפנים."
   },
   "advisor_insight_auto_fill_not_enabled": {
-    "message": "Autofill can be enabled to automatically fill codes into websites."
+    "message": "איפשור מילוי אוטומטי למלא אוטומטית קודים לאתרים."
   },
   "advisor_insight_smart_filter_not_enabled": {
-    "message": "Enabling smart filter allows for quick access to accounts."
+    "message": "הפעלת מסנן חכם מאפשרת גישה מהירה לחשבונות."
   },
   "show_all_insights": {
-    "message": "Show all insights."
+    "message": "הראה את כל התובנות."
   },
   "no_insight_available": {
-    "message": "No insights found, everything looks good!"
+    "message": "לא נמצאו תובנות, הכל נראה טוב!"
   },
   "danger": {
-    "message": "Danger"
+    "message": "מסוכן"
   },
   "warning": {
-    "message": "Warning"
+    "message": "אזהרה"
   },
   "info": {
-    "message": "Info"
+    "message": "מידע"
   },
   "dismiss": {
-    "message": "Dismiss"
+    "message": "דחה"
   },
   "learn_more": {
-    "message": "Learn more"
+    "message": "למד עוד"
   },
   "enable_context_menu": {
-    "message": "Add to context menu"
+    "message": "הוספה לתפריט ההקשר"
   },
   "no_entires": {
-    "message": "No accounts to display. Add your first account now."
+    "message": "אין חשבונות להצגה. הוסיפו את החשבון הראשון שלכם עכשיו."
   },
   "permissions": {
-    "message": "Permissions"
+    "message": "הרשאות"
   },
   "permission_revoke": {
-    "message": "Revoke"
+    "message": "ניתוק"
   },
   "permission_show_required_permissions": {
-    "message": "Show non-revocable permissions"
+    "message": "הצג הרשאות שאינן ניתנות לשינוי"
   },
   "permission_required": {
-    "message": "This is a required permission and cannot be revoked."
+    "message": "זוהי אישור נדרש ולא ניתן לבטל אותו."
   },
   "permission_active_tab": {
-    "message": "Access to the current tab to scan QR codes."
+    "message": "גישה לכרטיסייה הנוכחית לסריקת קודי QR."
   },
   "permission_storage": {
-    "message": "Access to browser storage to store account data."
+    "message": "גישה לאחסון דפדפן לאחסון נתוני חשבון."
   },
   "permission_identity": {
-    "message": "Allows sign in to 3rd party storage services."
+    "message": "מאפשר הכניסה לשירותי אחסון של צד שלישי."
   },
   "permission_alarms": {
-    "message": "Allows auto-lock to work."
+    "message": "מאפשר לנעילה אוטומטית לעבוד."
   },
   "permission_scripting": {
-    "message": "Inject scripts into he current tab to scan QR codes and allow auto-fill to work."
+    "message": "הזריקו סקריפטים לכרטיסייה הנוכחית לסריקה של קודי QR ולאפשר למילוי אוטומטי לעבוד."
   },
   "permission_clipboard_write": {
-    "message": "Grants write-only access to the clipboard to copy codes to clipboard when you click on the account."
+    "message": "מעניקה גישה כתיבה בלבד ללוח כדי להעתיק קודים ללוח כאשר אתה לוחץ על החשבון."
   },
   "permission_context_menus": {
-    "message": "Adds Authenticator to context menu."
+    "message": "מוסיף אימות לתפריט ההקשר."
   },
   "permission_sync_clock": {
-    "message": "Allows clock sync with Google."
+    "message": "מאפשר לסנכרון זמן עם גוגל."
   },
   "permission_dropbox": {
-    "message": "Allows backup to Dropbox."
+    "message": "אפשר תמיד גיבוי ל Dropbox."
   },
   "permission_dropbox_cannot_revoke": {
-    "message": "You must disable Dropbox backup first."
+    "message": "תחילה חובה לבטל גיבוי ל Dropbox."
   },
   "permission_drive": {
-    "message": "Allows backup to Google Drive."
+    "message": "גבה תמיד ל Google Drive."
   },
   "permission_drive_cannot_revoke": {
-    "message": "You must disable Google Drive backup first."
+    "message": "תחילה יש לבטל את גיבוי Google Drive."
   },
   "permission_onedrive": {
-    "message": "Allows backup to OneDrive."
+    "message": "אפשר גיבוי ל OneDrive."
   },
   "permission_onedrive_cannot_revoke": {
-    "message": "You must disable OneDrive backup first."
+    "message": "יש לבטל תחילה את הגיבוי ל OneDrive."
   },
   "permission_unknown_permission": {
-    "message": "Unknown permission. If see this message, please send a bug report."
+    "message": "הרשאה לא מוכרת. אם אתה רואה הודעה זו, בבקשה שלח לנו דיווח על באג."
   },
   "phrase_wrong": {
-    "message": "Password incorrect"
+    "message": "הסיסמה שגויה"
   },
   "activate_auto_filter": {
-    "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
+    "message": "אזהרה: מסנן חכם מבצע הערכת התאמה על בסיס דומיין לחשבון. ודא תמיד שהינך נמצא בכתובת הנכונה לפני הכנסת קוד!"
   }
 }

@@ -20,7 +20,7 @@
     "description": "QR Error."
   },
   "errorsecret": {
-    "message": "Netinkama paskyros paslaptis",
+    "message": "Neteisinga paskyros paslaptis",
     "description": "Secret Error."
   },
   "add_code": {
@@ -36,7 +36,7 @@
     "description": "Manual Entry."
   },
   "migration_fail": {
-    "message": "Importuoti nepavyko. Jei migruojate duomenis iš \"Google Authenticator\", iš naujo eksportuokite duomenis iš \"Google Authenticator\" ir bandykite dar kartą.",
+    "message": "Nepavyko importuoti. Jei duomenis perkeliate iš „Google“ autentifikavimo priemonės, iš naujo eksportuokite duomenis iš „Google“ autentifikavimo priemonės ir bandykite dar kartą.",
     "description": "Import migration data failed."
   },
   "migration_partly_fail": {
@@ -48,7 +48,7 @@
     "description": "Close."
   },
   "ok": {
-    "message": "Ok",
+    "message": "Gerai",
     "description": "OK."
   },
   "yes": {
@@ -112,7 +112,7 @@
     "description": "Confirm Passphrase."
   },
   "confirm_delete": {
-    "message": "Ar tikrai norite ištrinti paskyrą? Šio veiksmo anuliuoti negalima.",
+    "message": "Ar tikrai norite ištrinti šią paskyrą? Šio veiksmo anuliuoti negalima.",
     "description": "Remove entry confirmation"
   },
   "confirm_delete_all": {
@@ -120,13 +120,13 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Iš naujo nustatyti autentifikatorių"
+    "message": "Iš naujo nustatyti autentifikavimo priemonę"
   },
   "delete_all_warning": {
     "message": "Taip ištrinsite visus duomenis ir visiškai iš naujo nustatysite Autentifikatorių. Negalėsite atkurti jokių ištrintų duomenų! Prieš iš naujo nustatydami Autentifikatorių, turėtumėte išsaugoti atsarginę kopiją."
   },
   "security_warning": {
-    "message": "Šis slaptažodis bus naudojamas jūsų paskyroms šifruoti. Jei slaptažodį pamiršite, niekas jums nepadės.",
+    "message": "Šis slaptažodis bus naudojamas jūsų paskyroms užšifruoti. Niekas negalės jums padėti, jei pamiršite slaptažodį.",
     "description": "Passphrase Warning."
   },
   "update": {
@@ -134,7 +134,7 @@
     "description": "Update."
   },
   "phrase_incorrect": {
-    "message": "Negalite pridėti naujos paskyros, kol visos paskyros neiššifruotos. Prieš tęsdami įveskite teisingą slaptažodį.",
+    "message": "Negalite pridėti naujos paskyros, kol visos paskyros nėra iššifruotos. Įveskite teisingą slaptažodį prieš tęsdami.",
     "description": "Passphrase Incorrect."
   },
   "phrase_incorrect_export": {
@@ -162,7 +162,7 @@
     "description": "Translate."
   },
   "source": {
-    "message": "Programinis kodas",
+    "message": "Pirminis kodas",
     "description": "Source Code."
   },
   "passphrase_info": {
@@ -178,15 +178,15 @@
     "description": "Remember Passphrase"
   },
   "clock_too_far_off": {
-    "message": "Dėmesio! Jūsų vietinis laikrodis yra per daug nutolęs, prieš tęsdami darbą jį pataisykite.",
+    "message": "Dėmesio! Jūsų vietinis laikrodis per daug nukrypęs, prašome jį pataisyti prieš tęsiant.",
     "description": "Local Time is Too Far Off"
   },
   "remind_backup": {
-    "message": "Ar turite atsarginę paskyros kopiją? Nelaukite, kol bus per vėlu!",
+    "message": "Ar turite savo paskyrų atsargines kopijas? Nelaukite, kol bus per vėlu!",
     "description": "Remind Backup"
   },
   "capture_failed": {
-    "message": "Užfiksuoti nepavyko, įkelkite puslapį iš naujo ir bandykite dar kartą.",
+    "message": "Užfiksuoti nepavyko, prašome perkrauti puslapį ir bandyti dar kartą.",
     "description": "Capture Failed"
   },
   "capture_local_file_failed": {
@@ -230,7 +230,7 @@
     "description": "Import qr image backup."
   },
   "import_qr_images": {
-    "message": "Import QR Images",
+    "message": "Importuoti QR vaizdus",
     "description": "Import qr images. Shown as add account method."
   },
   "import_backup_code": {
@@ -238,7 +238,7 @@
     "description": "Import backup code."
   },
   "import_otp_urls": {
-    "message": "Import OTP URLs",
+    "message": "Importuoti OTP URL",
     "description": "Import OTP URLs. Shown as add account method."
   },
   "import_backup_qr_partly_failed": {
@@ -480,10 +480,10 @@
     "message": "Leidžia prisijungti prie trečiosios šalies saugojimo paslaugų."
   },
   "permission_alarms": {
-    "message": "Allows auto-lock to work."
+    "message": "Leidžia veikti automatiniam užrakinimui."
   },
   "permission_scripting": {
-    "message": "Inject scripts into he current tab to scan QR codes and allow auto-fill to work."
+    "message": "Įšvirkškite scenarijus į dabartinį skirtuką, kad nuskaitytumėte QR kodus ir leistų automatiniam pildymui veikti."
   },
   "permission_clipboard_write": {
     "message": "Suteikiama tik rašymo prieiga prie iškarpinės, kad, spustelėjus paskyrą, kodai būtų kopijuojami į iškarpinę."
@@ -516,9 +516,9 @@
     "message": "Nežinomas leidimas. Jei matote šį pranešimą, atsiųskite pranešimą apie klaidą."
   },
   "phrase_wrong": {
-    "message": "Password incorrect"
+    "message": "Neteisingas slaptažodis"
   },
   "activate_auto_filter": {
-    "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
+    "message": "Įspėjimas: išmanusis filtras laisvai atitinka domeno pavadinimą paskyrai. Visada patikrinkite, ar esate tinkamoje svetainėje, prieš įvesdami kodą!"
   }
 }

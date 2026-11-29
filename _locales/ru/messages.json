@@ -182,7 +182,7 @@
     "description": "Local Time is Too Far Off"
   },
   "remind_backup": {
-    "message": "У вас есть резервная копия для ваших учетных записей? Создайте резервную копию, пока не поздно!",
+    "message": "Do you have a backup for your accounts? Don't wait until its too late!",
     "description": "Remind Backup"
   },
   "capture_failed": {
@@ -230,7 +230,7 @@
     "description": "Import qr image backup."
   },
   "import_qr_images": {
-    "message": "Import QR Images",
+    "message": "",
     "description": "Import qr images. Shown as add account method."
   },
   "import_backup_code": {
@@ -238,7 +238,7 @@
     "description": "Import backup code."
   },
   "import_otp_urls": {
-    "message": "Import OTP URLs",
+    "message": "Импорт OTP URL",
     "description": "Import OTP URLs. Shown as add account method."
   },
   "import_backup_qr_partly_failed": {
