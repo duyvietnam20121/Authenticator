@@ -112,20 +112,15 @@ export class UserSettings {
   }
 
   static async removeItem(key: keyof UserSettingsData) {
-    const localSettings = await UserSettings.getStorageData(
-      StorageLocation.Local
-    );
-    const storageLocation =
-      localSettings.storageLocation || StorageLocation.Local;
-
-    const location = LocalUserSettingsDataKeys.includes(key)
-      ? StorageLocation.Local
-      : storageLocation;
-    const storageData: UserSettingsData =
-      (await chrome.storage[location].get("UserSettings"))?.UserSettings || {};
-    delete storageData[key];
-
-    UserSettings.items = storageData;
+    // Work on the merged (local + sync) view and write both areas back.
+    //
+    // The previous implementation loaded only ONE storage area into
+    // `UserSettings.items` and then called commitItems(), which rewrites
+    // BOTH areas. Removing e.g. `encodedPhrase` (synced) therefore wiped all
+    // local-only settings (storageLocation, offset, backup tokens, ...), and
+    // removing a local key wiped all synced settings.
+    await UserSettings.updateItems();
+    delete UserSettings.items[key];
 
     await UserSettings.commitItems();
   }

@@ -1,3 +1,4 @@
+import { isLegacyCiphertext } from "./encryption";
 import { KeyUtilities } from "./key-utilities";
 import { UserSettings } from "./settings";
 import { EntryStorage } from "./storage";
@@ -47,6 +48,27 @@ export class OTPUtil {
   }
 }
 
+// Memo of the inputs each entry's current `code` was generated from.
+// generate() runs for every entry once per second, but a TOTP code only
+// changes once per period, so the HMAC is skipped when nothing relevant
+// changed. Kept outside the class so OTPEntry's shape (and its structural
+// compatibility with OTPEntryInterface) is unchanged.
+interface GenerationMemo {
+  secret: string;
+  signature: string;
+  step: number;
+}
+const generationMemo = new WeakMap<object, GenerationMemo>();
+
+// Entries whose stored ciphertext was in the old unauthenticated format when
+// they were decrypted. The login flow re-saves these so they are rewritten as
+// authenticated AES-GCM. Kept outside the class to leave its shape unchanged.
+const legacyCiphertextEntries = new WeakSet<object>();
+
+export function needsCiphertextUpgrade(entry: OTPEntryInterface): boolean {
+  return legacyCiphertextEntries.has(entry);
+}
+
 export class OTPEntry implements OTPEntryInterface {
   type: OTPType;
   index: number;
@@ -63,7 +85,7 @@ export class OTPEntry implements OTPEntryInterface {
   encData?: string;
   encSecret?: string;
   keyId?: string;
-  code = "&bull;&bull;&bull;&bull;&bull;&bull;";
+  code = "\u2022\u2022\u2022\u2022\u2022\u2022";
 
   constructor(
     entry:
@@ -197,9 +219,14 @@ export class OTPEntry implements OTPEntryInterface {
     }
 
     // check if its a rawotpstorage
+    const storedCiphertext = this.encData;
     const decryptedData = encryption.decryptEncSecret(this);
     if (decryptedData === null) {
       return;
+    }
+
+    if (storedCiphertext && isLegacyCiphertext(storedCiphertext)) {
+      legacyCiphertextEntries.add(this);
     }
 
     if (decryptedData?.dataType !== "OTPStorage") {
@@ -269,9 +296,28 @@ export class OTPEntry implements OTPEntryInterface {
 
     if (!this.secret && !this.encData) {
       this.code = CodeState.Invalid;
+      generationMemo.delete(this);
     } else if (!this.secret) {
       this.code = CodeState.Encrypted;
+      generationMemo.delete(this);
     } else {
+      const counterBased =
+        this.type === OTPType.hotp || this.type === OTPType.hhex;
+      const step = counterBased
+        ? this.counter
+        : KeyUtilities.getTimeStep(this.period, offset);
+      const signature = `${this.type}|${this.digits}|${this.algorithm}|${this.period}`;
+
+      const memo = generationMemo.get(this);
+      if (
+        memo &&
+        memo.secret === this.secret &&
+        memo.signature === signature &&
+        memo.step === step
+      ) {
+        return;
+      }
+
       try {
         this.code = KeyUtilities.generate(
           this.type,
@@ -282,8 +328,10 @@ export class OTPEntry implements OTPEntryInterface {
           this.algorithm,
           offset
         );
+        generationMemo.set(this, { secret: this.secret, signature, step });
       } catch (error) {
         this.code = CodeState.Invalid;
+        generationMemo.delete(this);
         console.warn("Invalid secret.", error);
       }
     }

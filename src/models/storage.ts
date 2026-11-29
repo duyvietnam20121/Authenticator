@@ -1,3 +1,4 @@
+import { isValidArgonParams } from "./argon-params";
 import { Encryption } from "./encryption";
 import { OTPEntry, OTPType, OTPAlgorithm, CodeState } from "./otp";
 import { StorageLocation, UserSettings } from "./settings";
@@ -187,9 +188,17 @@ function isKey(key: unknown): key is Key {
       key.id &&
       key.salt &&
       typeof key.id === "string" &&
-      typeof key.salt === "string"
+      typeof key.salt === "string" &&
+      // An invalid (e.g. tampered or out-of-range) cost parameter must make
+      // the key unusable rather than silently fall back to weaker ones.
+      (!("argon" in key) || isValidArgonParams(key.argon))
   );
 }
+
+// Keys that must never be used as property names on plain objects built from
+// untrusted (imported) data.
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_SECRET_LENGTH = 1024;
 
 export class EntryStorage {
   private static getOTPStorageFromEntry(
@@ -300,20 +309,12 @@ export class EntryStorage {
       return a[1].index - b[1].index;
     });
 
-    let i = 0;
-    const newData: { [hash: string]: OTPStorage } = tempEntryArray.reduce(
-      (previous: { [hash: string]: OTPStorage }, entry) => {
-        const mergedData = {
-          ...previous,
-          [entry[0]]: { ...entry[1], index: i },
-        };
-
-        i += 1;
-
-        return mergedData;
-      },
-      {}
-    );
+    // Previously this used reduce() with `{ ...previous }` on every step,
+    // which copies the whole accumulator each time (O(n^2)).
+    const newData: { [hash: string]: OTPStorage } = {};
+    tempEntryArray.forEach(([hash, storage], index) => {
+      newData[hash] = { ...storage, index };
+    });
 
     return newData;
   }
@@ -458,6 +459,19 @@ export class EntryStorage {
     for (const hash of Object.keys(data)) {
       // never trust data import from user
       // data must be decrypted before calling this method
+      if (UNSAFE_KEYS.has(hash)) {
+        continue;
+      }
+
+      if (
+        !data[hash] ||
+        typeof data[hash] !== "object" ||
+        typeof data[hash].secret !== "string" ||
+        data[hash].secret.length > MAX_SECRET_LENGTH
+      ) {
+        continue;
+      }
+
       if (!data[hash].secret || data[hash].encrypted) {
         // TODO: we need give a failed warning
         continue;
@@ -538,6 +552,14 @@ export class EntryStorage {
         entryData.type === OTPType.hotp
       ) {
         entryData.type = OTPType.hhex;
+      }
+
+      // A forged `hash` field must not be able to hit special object keys.
+      if (
+        typeof entryData.hash !== "string" ||
+        UNSAFE_KEYS.has(entryData.hash)
+      ) {
+        entryData.hash = crypto.randomUUID();
       }
 
       // not a valid / old hash

@@ -1,7 +1,13 @@
 import { EntryStorage, BrowserStorage, isOldKey } from "../models/storage";
 import { Encryption } from "../models/encryption";
+import { argonHash, argonVerify } from "../models/argon-client";
+import {
+  ArgonParams,
+  STRONG_ARGON_PARAMS,
+  getKeyArgonParams,
+} from "../models/argon-params";
 import * as CryptoJS from "crypto-js";
-import { OTPType, OTPAlgorithm } from "../models/otp";
+import { OTPType, OTPAlgorithm, needsCiphertextUpgrade } from "../models/otp";
 import { ActionContext } from "vuex";
 import { getSiteName, getMatchedEntriesHash } from "../utils";
 import { isChromium } from "../browser";
@@ -235,23 +241,7 @@ export class Accounts implements Module {
             // --- handle v2 encryption
             // decrypt using key
             const key = CryptoJS.AES.decrypt(encKeys.enc, password).toString();
-            const isCorrectPassword = await new Promise(
-              (resolve: (value: string) => void) => {
-                const iframe = document.getElementById("argon-sandbox");
-                const message = {
-                  action: "verify",
-                  value: key,
-                  hash: encKeys.hash,
-                };
-                if (iframe) {
-                  window.addEventListener("message", (response) => {
-                    resolve(response.data.response);
-                  });
-                  // @ts-expect-error - bad typings
-                  iframe.contentWindow.postMessage(message, "*");
-                }
-              }
-            );
+            const isCorrectPassword = await argonVerify(key, encKeys.hash);
 
             if (!isCorrectPassword) {
               state.commit("wrongPassword");
@@ -289,22 +279,10 @@ export class Accounts implements Module {
             // --- handle v3 encryption
             // TODO: let user reconcile multiple keys from sync conflicts
             for (const key of encKeys) {
-              const rawHash = await new Promise(
-                (resolve: (value: string) => void) => {
-                  const iframe = document.getElementById("argon-sandbox");
-                  const message = {
-                    action: "hash",
-                    value: password,
-                    salt: key.salt,
-                  };
-                  if (iframe) {
-                    window.addEventListener("message", (response) => {
-                      resolve(response.data.response);
-                    });
-                    // @ts-expect-error bad typings
-                    iframe.contentWindow.postMessage(message, "*");
-                  }
-                }
+              const rawHash = await argonHash(
+                password,
+                key.salt,
+                getKeyArgonParams(key)
               );
 
               // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
@@ -315,22 +293,9 @@ export class Accounts implements Module {
 
               // verify user password by comparing their password hash with the
               // hash of their password's hash
-              const isCorrectPassword = await new Promise(
-                (resolve: (value: string) => void) => {
-                  const iframe = document.getElementById("argon-sandbox");
-                  const message = {
-                    action: "verify",
-                    value: possibleHash,
-                    hash: key.hash,
-                  };
-                  if (iframe) {
-                    window.addEventListener("message", (response) => {
-                      resolve(response.data.response);
-                    });
-                    // @ts-expect-error bad typings
-                    iframe.contentWindow.postMessage(message, "*");
-                  }
-                }
+              const isCorrectPassword = await argonVerify(
+                possibleHash,
+                key.hash
               );
 
               // TODO: there is a serious bug here. If two keys have the same password,
@@ -362,7 +327,7 @@ export class Accounts implements Module {
             // gen hashes
 
             // The hash of the user's password is used as the encryption key for user data.
-            const rawSaltedHash = await genHash(password);
+            const rawSaltedHash = await genHash(password, STRONG_ARGON_PARAMS);
             // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
             const salt = window.atob(rawSaltedHash.split("$")[4]);
             saltedHash = rawSaltedHash.split("$")[5];
@@ -380,6 +345,7 @@ export class Accounts implements Module {
               id: crypto.randomUUID(),
               salt: salt,
               hash: hashOfHash,
+              argon: { ...STRONG_ARGON_PARAMS },
               version: 3,
             };
             const newEncryption = new Encryption(saltedHash, key.id);
@@ -441,12 +407,46 @@ export class Accounts implements Module {
             }
           }
 
+          // Entries still stored in the old unauthenticated format are
+          // rewritten as authenticated AES-GCM now that they are decrypted.
+          if (
+            !needUpdateStorage &&
+            state.state.entries.some(needsCiphertextUpgrade)
+          ) {
+            needUpdateStorage = true;
+          }
+
           if (needUpdateStorage) {
             await EntryStorage.set(state.state.entries);
             await state.dispatch("updateEntries");
           }
 
-          if (!state.getters.currentlyEncrypted) {
+          // A key without stored Argon2 parameters was derived with the
+          // weaker legacy settings. Now that the vault is unlocked we have
+          // the password, so re-key it with the strong parameters. This
+          // reuses changePassphrase (new key, entries re-encrypted, old key
+          // removed). It is skipped unless the vault is in a clean state
+          // (one key, every entry decrypted) so no data can be orphaned.
+          let rekeyed = false;
+          if (
+            !migrationNeeded &&
+            !isOldKey(encKeys) &&
+            encKeys.length === 1 &&
+            encKeys[0].id === state.state.defaultEncryption &&
+            !encKeys[0].argon &&
+            state.state.entries.length > 0 &&
+            !state.getters.currentlyEncrypted
+          ) {
+            try {
+              // changePassphrase also caches the new passphrase.
+              await state.dispatch("changePassphrase", password);
+              rekeyed = true;
+            } catch (error) {
+              console.error("Could not upgrade key parameters", error);
+            }
+          }
+
+          if (!rekeyed && !state.getters.currentlyEncrypted) {
             chrome.runtime.sendMessage({
               action: "cachePassphrase",
               value: saltedHash,
@@ -463,7 +463,7 @@ export class Accounts implements Module {
         ) => {
           if (password) {
             // The hash of the user's password is used as the encryption key for user data.
-            const rawSaltedHash = await genHash(password);
+            const rawSaltedHash = await genHash(password, STRONG_ARGON_PARAMS);
             // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
             const salt = window.atob(rawSaltedHash.split("$")[4]);
             const saltedHash = rawSaltedHash.split("$")[5];
@@ -488,6 +488,7 @@ export class Accounts implements Module {
               id: crypto.randomUUID(),
               salt: salt,
               hash: hashOfHash,
+              argon: { ...STRONG_ARGON_PARAMS },
               version: 3,
             };
 
@@ -690,26 +691,14 @@ export class Accounts implements Module {
   }
 }
 
-async function genHash(value: string) {
-  const randomValues = window.crypto.getRandomValues(new Uint16Array(8));
+async function genHash(value: string, params?: ArgonParams) {
+  // 16 random bytes, hex-encoded with fixed width so no entropy is lost to
+  // ambiguous concatenation (the old code did not zero-pad each value).
+  const randomValues = window.crypto.getRandomValues(new Uint8Array(16));
   let salt = "";
   for (const byte of randomValues) {
-    salt += byte.toString(16);
+    salt += byte.toString(16).padStart(2, "0");
   }
 
-  return new Promise((resolve: (value: string) => void) => {
-    const iframe = document.getElementById("argon-sandbox");
-    const message = {
-      action: "hash",
-      value: value,
-      salt,
-    };
-    if (iframe) {
-      window.addEventListener("message", (response) => {
-        resolve(response.data.response);
-      });
-      // @ts-expect-error bad typings
-      iframe.contentWindow.postMessage(message, "*");
-    }
-  });
+  return argonHash(value, salt, params);
 }

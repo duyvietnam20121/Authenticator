@@ -48,6 +48,11 @@ export class KeyUtilities {
         padding++;
       } else {
         const val = base32chars.indexOf(base32.charAt(i).toUpperCase());
+        if (val === -1) {
+          // Previously an invalid character silently produced a wrong key
+          // (and therefore a wrong code). Fail loudly instead.
+          throw new Error("Invalid Base32 string");
+        }
         bits += this.leftpad(val.toString(2), 5, "0");
       }
     }
@@ -118,6 +123,20 @@ export class KeyUtilities {
     return result;
   }
 
+  /**
+   * Current TOTP time-step (RFC 6238 "T").
+   *
+   * Uses Math.floor: RFC 6238 defines T = floor((Unix time - T0) / X).
+   * The previous Math.round() made every code roll over ~0.5s early.
+   */
+  static getTimeStep(period: number, clockOffset?: number): number {
+    let epoch = Math.floor(Date.now() / 1000);
+    if (clockOffset) {
+      epoch += Number(clockOffset);
+    }
+    return Math.floor(epoch / period);
+  }
+
   static generate(
     type: OTPType,
     secret: string,
@@ -160,11 +179,7 @@ export class KeyUtilities {
     }
 
     if (type !== OTPType.hotp && type !== OTPType.hhex) {
-      let epoch = Math.round(new Date().getTime() / 1000.0);
-      if (clockOffset) {
-        epoch = epoch + Number(clockOffset);
-      }
-      counter = Math.floor(epoch / period);
+      counter = this.getTimeStep(period, clockOffset);
     }
 
     const time = this.leftpad(this.dec2hex(counter), 16, "0");

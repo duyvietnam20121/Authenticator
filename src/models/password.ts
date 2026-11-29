@@ -1,56 +1,8 @@
 import { BrowserStorage, isOldKey } from "./storage";
+import { argonHash, argonVerify, getRawArgonHash } from "./argon-client";
+import { getKeyArgonParams } from "./argon-params";
 
-export async function argonHash(
-  value: string,
-  salt: string
-): Promise<string | undefined> {
-  const iframe = document.getElementById("argon-sandbox");
-  const message = {
-    action: "hash",
-    value,
-    salt,
-  };
-
-  if (!iframe) {
-    throw new Error("argon-sandbox missing!");
-  }
-
-  const argonPromise: Promise<string | undefined> = new Promise((resolve) => {
-    window.addEventListener("message", (response) => {
-      resolve(response.data.response);
-    });
-    // @ts-expect-error bad typings
-    iframe.contentWindow.postMessage(message, "*");
-  });
-
-  return argonPromise;
-}
-
-export async function argonVerify(
-  value: string,
-  hash: string
-): Promise<boolean> {
-  const iframe = document.getElementById("argon-sandbox");
-  const message = {
-    action: "verify",
-    value,
-    hash,
-  };
-
-  if (!iframe) {
-    throw new Error("argon-sandbox missing!");
-  }
-
-  const argonPromise: Promise<boolean> = new Promise((resolve) => {
-    window.addEventListener("message", (response) => {
-      resolve(response.data.response);
-    });
-    // @ts-expect-error bad typings
-    iframe.contentWindow.postMessage(message, "*");
-  });
-
-  return argonPromise;
-}
+export { argonHash, argonVerify };
 
 // Verify a password using keys in BrowserStorage
 export async function verifyPasswordUsingKeyID(
@@ -78,12 +30,9 @@ export async function verifyPasswordUsingKey(
   password: string
 ): Promise<boolean> {
   // Hash password with argon
-  const rawHash = await argonHash(password, key.salt);
-  if (!rawHash) {
-    throw new Error("argon2 did not return a hash!");
-  }
-  // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
-  const possibleHash = rawHash.split("$")[5];
+  const possibleHash = getRawArgonHash(
+    await argonHash(password, key.salt, getKeyArgonParams(key))
+  );
 
   // verify user password by comparing their password hash with the
   // hash of their password's hash

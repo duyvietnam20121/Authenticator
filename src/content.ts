@@ -5,7 +5,14 @@ import jsQR from "jsqr";
 // @ts-expect-error - injected by vue-svg-loader
 import scanGIF from "../images/scan.gif";
 
-if (!document.getElementById("__ga_grayLayout__")) {
+// content.js is injected on every scan/autofill command. Guard with a flag in
+// the isolated world (invisible to the page) so the message listener is only
+// registered once. The old guard looked for a DOM element, which a web page
+// could create itself to disable us, and which did not exist yet when only
+// autofill had run, so listeners piled up.
+const isolatedWindow = (window as unknown) as { __gaContentLoaded?: boolean };
+if (!isolatedWindow.__gaContentLoaded) {
+  isolatedWindow.__gaContentLoaded = true;
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.action) {
       case "capture":
@@ -45,18 +52,9 @@ if (!document.getElementById("__ga_grayLayout__")) {
       case "pastecode":
         pasteCode(message.code);
         break;
-      case "stopCapture": {
-        const captureBox = document.getElementById("__ga_captureBox__");
-        if (captureBox) {
-          captureBox.style.display = "none";
-        }
-
-        const grayLayout = document.getElementById("__ga_grayLayout__");
-        if (grayLayout) {
-          grayLayout.style.display = "none";
-        }
+      case "stopCapture":
+        hideOverlay();
         break;
-      }
       default:
         // invalid command, ignore it
         break;
@@ -67,8 +65,34 @@ if (!document.getElementById("__ga_grayLayout__")) {
   });
 }
 
-sessionStorage.setItem("captureBoxPositionLeft", "0");
-sessionStorage.setItem("captureBoxPositionTop", "0");
+// Drag start position. This used to live in the *page's* sessionStorage
+// (shared with the page's own scripts), polluting it and exposing it.
+let captureStartX = 0;
+let captureStartY = 0;
+
+function hideOverlay() {
+  const captureBox = document.getElementById("__ga_captureBox__");
+  if (captureBox) {
+    captureBox.style.display = "none";
+  }
+
+  const grayLayout = document.getElementById("__ga_grayLayout__");
+  if (grayLayout) {
+    grayLayout.style.display = "none";
+  }
+
+  window.removeEventListener("keydown", onEscapeKey, true);
+}
+
+// Only listens while the capture overlay is open. The old code assigned
+// `window.onkeydown` permanently, replacing the page's own handler and
+// swallowing Escape on the page forever after the first injection.
+function onEscapeKey(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    hideOverlay();
+  }
+}
 
 function showGrayLayout() {
   let grayLayout = document.getElementById("__ga_grayLayout__");
@@ -100,6 +124,7 @@ function showGrayLayout() {
     };
   }
   grayLayout.style.display = "block";
+  window.addEventListener("keydown", onEscapeKey, true);
 }
 
 function grayLayoutDown(event: MouseEvent) {
@@ -112,8 +137,8 @@ function grayLayoutDown(event: MouseEvent) {
     return;
   }
 
-  sessionStorage.setItem("captureBoxPositionLeft", event.clientX.toString());
-  sessionStorage.setItem("captureBoxPositionTop", event.clientY.toString());
+  captureStartX = event.clientX;
+  captureStartY = event.clientY;
   captureBox.style.left = event.clientX + "px";
   captureBox.style.top = event.clientY + "px";
   captureBox.style.width = "1px";
@@ -137,22 +162,10 @@ function grayLayoutMove(event: MouseEvent) {
     return;
   }
 
-  const captureBoxLeft = Math.min(
-    Number(sessionStorage.getItem("captureBoxPositionLeft")),
-    event.clientX
-  );
-  const captureBoxTop = Math.min(
-    Number(sessionStorage.getItem("captureBoxPositionTop")),
-    event.clientY
-  );
-  const captureBoxWidth =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")) - event.clientX
-    ) - 1;
-  const captureBoxHeight =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionTop")) - event.clientY
-    ) - 1;
+  const captureBoxLeft = Math.min(captureStartX, event.clientX);
+  const captureBoxTop = Math.min(captureStartY, event.clientY);
+  const captureBoxWidth = Math.abs(captureStartX - event.clientX) - 1;
+  const captureBoxHeight = Math.abs(captureStartY - event.clientY) - 1;
   captureBox.style.left = captureBoxLeft + "px";
   captureBox.style.top = captureBoxTop + "px";
   captureBox.style.width = captureBoxWidth + "px";
@@ -177,24 +190,10 @@ function grayLayoutUp(event: MouseEvent) {
     return;
   }
 
-  const captureBoxLeft =
-    Math.min(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")),
-      event.clientX
-    ) + 1;
-  const captureBoxTop =
-    Math.min(
-      Number(sessionStorage.getItem("captureBoxPositionTop")),
-      event.clientY
-    ) + 1;
-  const captureBoxWidth =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")) - event.clientX
-    ) - 1;
-  const captureBoxHeight =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionTop")) - event.clientY
-    ) - 1;
+  const captureBoxLeft = Math.min(captureStartX, event.clientX) + 1;
+  const captureBoxTop = Math.min(captureStartY, event.clientY) + 1;
+  const captureBoxWidth = Math.abs(captureStartX - event.clientX) - 1;
+  const captureBoxHeight = Math.abs(captureStartY - event.clientY) - 1;
 
   // make sure captureBox and grayLayout is hidden
   setTimeout(() => {
@@ -282,15 +281,34 @@ async function qrDecode(
   qr.src = url;
 }
 
+// Never fill invisible or disabled fields: a hostile page can plant a hidden
+// input named "otp" to harvest the code without the user ever seeing it.
+function isFillable(input: HTMLInputElement) {
+  if (input.disabled || input.readOnly) {
+    return false;
+  }
+  const style = window.getComputedStyle(input);
+  if (
+    style.display === "none" ||
+    style.visibility === "hidden" ||
+    Number(style.opacity) === 0
+  ) {
+    return false;
+  }
+  const rect = input.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+}
+
 function pasteCode(code: string) {
   const _inputBoxes = document.getElementsByTagName("input");
   const inputBoxes: HTMLInputElement[] = [];
   for (let i = 0; i < _inputBoxes.length; i++) {
     if (
-      _inputBoxes[i].type === "text" ||
-      _inputBoxes[i].type === "number" ||
-      _inputBoxes[i].type === "tel" ||
-      _inputBoxes[i].type === "password"
+      (_inputBoxes[i].type === "text" ||
+        _inputBoxes[i].type === "number" ||
+        _inputBoxes[i].type === "tel" ||
+        _inputBoxes[i].type === "password") &&
+      isFillable(_inputBoxes[i])
     ) {
       inputBoxes.push(_inputBoxes[i]);
     }
@@ -361,18 +379,3 @@ function fireInputEvents(inputBox: HTMLInputElement) {
   }
   return;
 }
-
-window.onkeydown = (event: KeyboardEvent) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    const grayLayout = document.getElementById("__ga_grayLayout__");
-    const captureBox = document.getElementById("__ga_captureBox__");
-
-    if (grayLayout) {
-      grayLayout.style.display = "none";
-    }
-    if (captureBox) {
-      captureBox.style.display = "none";
-    }
-  }
-};

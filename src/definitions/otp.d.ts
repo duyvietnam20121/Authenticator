@@ -72,5 +72,9 @@ interface Key {
   salt: string;
   // Hash of the encryption key
   hash: string;
+  // Argon2id cost parameters used to derive the encryption key from the
+  // password. Absent on keys created before per-key parameters existed, which
+  // use the legacy parameters (see models/argon-params.ts).
+  argon?: { time: number; mem: number; parallelism: number };
   version: 3;
 }

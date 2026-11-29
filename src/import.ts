@@ -3,7 +3,9 @@ import ImportView from "./components/Import.vue";
 import CommonComponents from "./components/common/index";
 import { loadI18nMessages } from "./store/i18n";
 
-import { Encryption } from "./models/encryption";
+import { Encryption, decryptString } from "./models/encryption";
+import { getKeyArgonParams } from "./models/argon-params";
+import { argonHash, argonVerify, getRawArgonHash } from "./models/argon-client";
 import { EntryStorage } from "./models/storage";
 import { getOTPAuthPerLineFromOPTAuthMigration } from "./models/migration";
 import * as CryptoJS from "crypto-js";
@@ -90,13 +92,21 @@ export async function decryptBackupData(
         continue;
       }
 
+      // Handles both the authenticated AES-GCM format and the legacy
+      // CryptoJS format. A null result means the data was modified or is
+      // corrupt, so that single entry is skipped.
+      const plaintext = decryptString(
+        unknownStorageItem.data,
+        decryptKey,
+        unknownStorageItem.keyId
+      );
+      if (plaintext === null) {
+        continue;
+      }
+
       storageItem = {
         ...unknownStorageItem,
-        ...JSON.parse(
-          CryptoJS.AES.decrypt(unknownStorageItem.data, decryptKey).toString(
-            CryptoJS.enc.Utf8
-          )
-        ),
+        ...JSON.parse(plaintext),
         encrypted: false,
       };
     } else {
@@ -143,47 +153,22 @@ async function findAndUnlockKey(
     return null;
   }
 
-  const rawHash = await new Promise((resolve: (value: string) => void) => {
-    const iframe = document.getElementById("argon-sandbox");
-    const message = {
-      action: "hash",
-      value: password,
-      salt: key.salt,
-    };
-    if (iframe) {
-      window.addEventListener("message", (response) => {
-        resolve(response.data.response);
-      });
-      // @ts-expect-error bad typings
-      iframe.contentWindow.postMessage(message, "*");
-    }
-  });
-
-  // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
-  const possibleHash = rawHash.split("$")[5];
-  if (!possibleHash) {
-    throw new Error("argon2 did not return a hash!");
+  // The key comes from a backup file, so its cost parameters are untrusted:
+  // reject out-of-range values instead of letting them drive the allocation.
+  let params;
+  try {
+    params = getKeyArgonParams(key);
+  } catch {
+    return null;
   }
+
+  const possibleHash = getRawArgonHash(
+    await argonHash(password, key.salt, params)
+  );
 
   // verify user password by comparing their password hash with the
   // hash of their password's hash
-  const isCorrectPassword = await new Promise(
-    (resolve: (value: string) => void) => {
-      const iframe = document.getElementById("argon-sandbox");
-      const message = {
-        action: "verify",
-        value: possibleHash,
-        hash: key.hash,
-      };
-      if (iframe) {
-        window.addEventListener("message", (response) => {
-          resolve(response.data.response);
-        });
-        // @ts-expect-error bad typings
-        iframe.contentWindow.postMessage(message, "*");
-      }
-    }
-  );
+  const isCorrectPassword = await argonVerify(possibleHash, key.hash);
 
   if (!isCorrectPassword) {
     return null;

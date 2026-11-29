@@ -1,6 +1,10 @@
 export async function getSiteName() {
   const tab = await getCurrentTab();
-  const query = new URLSearchParams(document.location.search.substring(1));
+  // `document` does not exist in an MV3 service worker (where the autofill
+  // command calls this), so reading it unguarded threw a ReferenceError.
+  const query = new URLSearchParams(
+    typeof document !== "undefined" ? document.location.search.substring(1) : ""
+  );
 
   let title: string | null;
   let url: string | null;
@@ -68,9 +72,20 @@ export async function getSiteName() {
   return [title, nameFromDomain, hostname];
 }
 
+export interface MatchOptions {
+  /**
+   * Strict matching only trusts the page's hostname. It ignores the page
+   * title (attacker-controlled) and does not accept loose substring matches
+   * between the issuer and the site name. Use it whenever a code is filled in
+   * without the user reviewing the match first.
+   */
+  strict?: boolean;
+}
+
 export function getMatchedEntries(
   siteName: Array<string | null>,
-  entries: OTPEntryInterface[]
+  entries: OTPEntryInterface[],
+  options: MatchOptions = {}
 ) {
   if (siteName.length < 2) {
     return false;
@@ -79,7 +94,7 @@ export function getMatchedEntries(
   const matched = [];
 
   for (const entry of entries) {
-    if (isMatchedEntry(siteName, entry)) {
+    if (isMatchedEntry(siteName, entry, options)) {
       matched.push(entry);
     }
   }
@@ -99,9 +114,32 @@ export function getMatchedEntriesHash(
   return false;
 }
 
+// true when `host` is `domain` itself or one of its subdomains
+function hostBelongsTo(host: string, domain: string) {
+  host = host.toLowerCase();
+  domain = domain.toLowerCase();
+  return host === domain || host.endsWith("." + domain);
+}
+
+export function isSecureAutofillTarget(url: string) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (
+      protocol === "https:" ||
+      (protocol === "http:" &&
+        (hostname === "localhost" ||
+          hostname === "127.0.0.1" ||
+          hostname === "[::1]"))
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isMatchedEntry(
   siteName: Array<string | null>,
-  entry: OTPEntryInterface
+  entry: OTPEntryInterface,
+  options: MatchOptions = {}
 ) {
   if (!entry.issuer) {
     return false;
@@ -117,6 +155,13 @@ function isMatchedEntry(
   const siteTitle = siteName[0] || "";
   const siteNameFromHost = siteName[1] || "";
   const siteHost = siteName[2] || "";
+
+  if (options.strict) {
+    if (issuerHostMatches.length > 1 && issuerHostMatches[1]) {
+      return Boolean(siteHost) && hostBelongsTo(siteHost, issuerHostMatches[1]);
+    }
+    return Boolean(siteNameFromHost) && issuer === siteNameFromHost;
+  }
 
   if (issuerHostMatches.length > 1) {
     if (siteHost && siteHost.indexOf(issuerHostMatches[1]) !== -1) {
