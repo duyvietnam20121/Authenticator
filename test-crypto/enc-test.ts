@@ -35,12 +35,14 @@ ok("wrong passphrase / wrong key id are rejected", () => {
   assert.strictEqual(decryptString(c, PASS, "99999999-2222-4333-8444-555555555555"), null);
 });
 
+// Buffer values are typed `any` here: the old @types/node and the newer
+// generic Uint8Array typings disagree, which only matters for type-checking.
 ok("every single flipped bit region is detected (nonce, body, tag)", () => {
-  const c = encryptString(JSON_DATA, PASS, KEY_ID);
-  const raw = Buffer.from(c.slice(5), "base64");
+  const c: any = encryptString(JSON_DATA, PASS, KEY_ID);
+  const raw: any = Buffer.from(c.slice(5), "base64");
   let detected = 0;
   for (let i = 0; i < raw.length; i++) {
-    const t = Buffer.from(raw); t[i] ^= 0x01;
+    const t: any = Buffer.from(raw); t[i] ^= 0x01;
     assert.strictEqual(decryptString("gcm1:" + t.toString("base64"), PASS, KEY_ID), null, "byte " + i);
     detected++;
   }
@@ -58,18 +60,18 @@ ok("legacy CryptoJS ciphertext (exactly as the old code wrote it) still decrypts
 });
 
 ok("interop with node:crypto AES-256-GCM (both directions)", () => {
-  const key = nodeCrypto.createHmac("sha256", PASS).update("authenticator:aes-256-gcm:v1\x01").digest();
-  const aad = Buffer.from("authenticator:entry:v1|" + KEY_ID);
+  const key: any = nodeCrypto.createHmac("sha256", PASS).update("authenticator:aes-256-gcm:v1\x01").digest();
+  const aad: any = Buffer.from("authenticator:entry:v1|" + KEY_ID);
   // ours -> node
-  const c = Buffer.from(encryptString(JSON_DATA, PASS, KEY_ID).slice(5), "base64");
-  const d = nodeCrypto.createDecipheriv("aes-256-gcm", key, c.subarray(0, 12));
+  const c: any = Buffer.from(encryptString(JSON_DATA, PASS, KEY_ID).slice(5), "base64");
+  const d: any = nodeCrypto.createDecipheriv("aes-256-gcm", key, c.subarray(0, 12));
   d.setAAD(aad); d.setAuthTag(c.subarray(c.length - 16));
   assert.strictEqual(Buffer.concat([d.update(c.subarray(12, c.length - 16)), d.final()]).toString("utf8"), JSON_DATA);
   // node -> ours
-  const nonce = nodeCrypto.randomBytes(12);
-  const e = nodeCrypto.createCipheriv("aes-256-gcm", key, nonce); e.setAAD(aad);
-  const body = Buffer.concat([e.update(JSON_DATA, "utf8"), e.final()]);
-  const blob = Buffer.concat([nonce, body, e.getAuthTag()]).toString("base64");
+  const nonce: any = nodeCrypto.randomBytes(12);
+  const e: any = nodeCrypto.createCipheriv("aes-256-gcm", key, nonce); e.setAAD(aad);
+  const body: any = Buffer.concat([e.update(JSON_DATA, "utf8"), e.final()]);
+  const blob: any = Buffer.concat([nonce, body, e.getAuthTag()]).toString("base64");
   assert.strictEqual(decryptString("gcm1:" + blob, PASS, KEY_ID), JSON_DATA);
 });
 

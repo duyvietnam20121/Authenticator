@@ -1,5 +1,4 @@
 /* eslint-disable */
-declare const require: any;
 import * as assert from "assert";
 import * as CryptoJS from "crypto-js";
 

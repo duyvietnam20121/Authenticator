@@ -1,0 +1,15 @@
+{
+  // Type-checks the crypto tests. They run on Node, not in the browser.
+  //
+  // The root tsconfig.json only covers src/, so without this file an editor
+  // treats these files as a stray project with default options and cannot
+  // find Node's types (assert, Buffer, process, setImmediate).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // The tests import ../src/*, so the root must be the repository.
+    "rootDir": ".."
+  },
+  // The ambient (global) declarations that src/ relies on live in src/definitions.
+  "include": ["./*.ts", "../src/definitions/**/*.d.ts"],
+  "exclude": ["out"]
+}
