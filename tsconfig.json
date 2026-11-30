@@ -1,11 +1,21 @@
 {
   "compilerOptions": {
-    "lib": ["ES2020.Promise", "es6", "dom"],
+    "lib": ["ES2020", "dom"],
     "target": "es6",
     "strict": true,
+    // Do not type-check third-party .d.ts files (e.g. an old @types/node
+    // against a newer TypeScript); our own sources are still fully checked.
+    "skipLibCheck": true,
     "module": "es2015",
     "rootDir": "src",
-    "moduleResolution": "node",
+    // TypeScript 6+ no longer auto-includes every @types package.
+    "types": ["node", "chrome", "mocha"],
+    "moduleResolution": "bundler",
+    // vuex 3.x ships its types outside its package.json "exports" map, which
+    // "bundler" resolution respects, so point TypeScript at them explicitly.
+    "paths": {
+      "vuex": ["./node_modules/vuex/types/index.d.ts"]
+    },
     "outDir": "build",
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

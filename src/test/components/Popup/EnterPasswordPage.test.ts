@@ -11,7 +11,9 @@ import EnterPasswordPage from "../../../components/Popup/EnterPasswordPage.vue";
 import { loadI18nMessages } from "../../../store/i18n";
 
 const should = chai.should();
-chai.use(sinonChai);
+// The resolved sinon-chai typings differ between module resolution modes;
+// this cast keeps the call identical at runtime.
+chai.use(sinonChai as unknown as Chai.ChaiPlugin);
 mocha.setup("bdd");
 const localVue = createLocalVue();
 
