@@ -73,11 +73,17 @@ function request<T>(message: ArgonRequest): Promise<T> {
       }
     };
 
-    // A sandboxed page has an opaque origin, so "*" is the only usable
-    // targetOrigin. This is acceptable because:
-    //  - the target is our own iframe's contentWindow, not a broadcast, and
-    //  - the reply is delivered through the private port transferred below.
-    sandbox.postMessage(message, "*", [channel.port2]);
+    // Handshake. A sandboxed page has an opaque origin, so "*" is the only
+    // usable targetOrigin for a window message. That is why this message
+    // carries NO sensitive data: it only hands the sandbox its end of the
+    // private channel. The target is our own iframe's contentWindow, not a
+    // broadcast.
+    sandbox.postMessage({ action: "connect" }, "*", [channel.port2]);
+
+    // The request (password, salt, hash) goes through the private port, which
+    // has no origin concept and is readable only by the two channel ends.
+    // Messages sent before the sandbox starts listening are queued.
+    channel.port1.postMessage(message);
   });
 }
 

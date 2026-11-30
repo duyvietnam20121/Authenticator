@@ -6,6 +6,7 @@ import * as CryptoJS from "crypto-js";
 // ---- minimal browser shims: the sandbox page and its embedding parent
 const PARENT = { name: "parent" };
 let sandboxHandler: any;
+const windowMessages: any[] = []; // everything posted with targetOrigin "*"
 (globalThis as any).window = {
   parent: PARENT,
   addEventListener: (type: string, fn: any) => { if (type === "message") sandboxHandler = fn; },
@@ -14,8 +15,10 @@ let sandboxHandler: any;
 };
 (globalThis as any).document = {
   getElementById: (id: string) => id === "argon-sandbox" ? {
-    contentWindow: { postMessage: (message: any, _o: string, ports: any[]) =>
-      setImmediate(() => sandboxHandler({ source: PARENT, data: message, ports })) },
+    contentWindow: { postMessage: (message: any, _o: string, ports: any[]) => {
+      windowMessages.push(message);
+      setImmediate(() => sandboxHandler({ source: PARENT, data: message, ports }));
+    } },
   } : null,
 };
 require("../src/argon"); // registers the sandbox listener
@@ -71,6 +74,30 @@ const SALT = "9c1b7e0a33d84f5e8a2b6d4c1f0e7a59";
     const ch = new (globalThis as any).MessageChannel();
     ch.port1.onmessage = () => { answered = true; };
     sandboxHandler({ source: { name: "intruder" }, data: { action: "hash", value: "x", salt: SALT }, ports: [ch.port2] });
+    await new Promise((r) => setTimeout(r, 300));
+    ch.port1.close(); ch.port2.close();
+    assert.strictEqual(answered, false);
+  });
+
+  await ok("no secret ever travels in a window message (only a bare handshake does)", async () => {
+    windowMessages.length = 0;
+    const pw = "S3cret-PW-d1stinct-4711", salt = "d1stinct-salt-0123456789abcdef";
+    const h = await argonHash(pw, salt);
+    await argonVerify(pw, h);
+    assert.ok(windowMessages.length >= 2);
+    for (const m of windowMessages) {
+      assert.deepStrictEqual(m, { action: "connect" });
+      const text = JSON.stringify(m);
+      assert.ok(!text.includes(pw) && !text.includes(salt) && !text.includes(h));
+    }
+  });
+
+  await ok("a request sent as a plain window message (secrets in the clear) is refused", async () => {
+    let answered = false;
+    const ch = new (globalThis as any).MessageChannel();
+    ch.port1.onmessage = () => { answered = true; };
+    // the legitimate parent, but using the OLD protocol: request inside the window message
+    sandboxHandler({ source: PARENT, data: { action: "hash", value: "x", salt: SALT }, ports: [ch.port2] });
     await new Promise((r) => setTimeout(r, 300));
     ch.port1.close(); ch.port2.close();
     assert.strictEqual(answered, false);
