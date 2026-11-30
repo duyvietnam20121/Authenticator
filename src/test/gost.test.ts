@@ -5,7 +5,7 @@ import * as sinonChai from "sinon-chai";
 
 // The resolved sinon-chai typings differ between module resolution modes;
 // this cast keeps the call identical at runtime.
-chai.use(sinonChai as unknown as Chai.ChaiPlugin);
+chai.use((sinonChai as unknown) as Chai.ChaiPlugin);
 mocha.setup("bdd");
 
 import {

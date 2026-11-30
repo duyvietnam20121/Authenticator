@@ -18,9 +18,12 @@ jobs:
         with:
           node-version: 20
 
+      # npm ci installs the prettier version pinned in package-lock.json, so the
+      # result matches what developers get locally.
       - name: Install dependencies
-        run: |
-          npm i prettier
+        run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
 
       - name: Prettier
         run: ./node_modules/prettier/bin-prettier.js --check ./src/* ./src/**/* ./src/**/**/* ./sass/*.scss
@@ -59,12 +62,16 @@ jobs:
         with:
           node-version: 20
 
+      # Puppeteer downloads its own Chrome for Testing here. The tests load the
+      # extension with --load-extension, which branded Google Chrome stable no
+      # longer honours (Chrome 137+), so do not point PUPPETEER_EXEC_PATH at the
+      # runner's preinstalled Chrome.
       - name: Install dependencies
         run: npm ci
-        env:
-          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
 
+      # Chrome extensions do not work in headless mode (see
+      # scripts/test-runner.ts), so give Chrome a virtual display.
+      # This replaces mymindstorm/puppeteer-headful, whose Docker image no
+      # longer builds (apt-key was removed from the node:lts Debian base).
       - name: Test code
-        uses: mymindstorm/puppeteer-headful@8f745c770f7f4c0f9f332d7c43a775f90e53779a
-        with:
-          args: npm test
+        run: xvfb-run --auto-servernum npm test
