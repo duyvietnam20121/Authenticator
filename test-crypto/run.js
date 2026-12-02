@@ -5,3 +5,4 @@
 delete global.fetch;
 require("./out/enc.js");
 require("./out/e2e.js");
+require("./out/settings.js");

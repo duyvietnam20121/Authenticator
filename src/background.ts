@@ -1,7 +1,5 @@
-import { getCredentials } from "./models/credentials";
 import { Encryption } from "./models/encryption";
 import { EntryStorage, ManagedStorage } from "./models/storage";
-import { Dropbox, Drive, OneDrive } from "./models/backup";
 import {
   getSiteName,
   getMatchedEntries,
@@ -102,8 +100,6 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
     });
     chrome.alarms.clear("autolock");
     setAutolock();
-  } else if (["dropbox", "drive", "onedrive"].indexOf(message.action) > -1) {
-    getBackupToken(message.action);
   } else if (message.action === "lock") {
     chrome.storage.session.set({ cachedPassphrase: null, cachedKeyId: null });
   } else if (message.action === "resetAutolock") {
@@ -309,261 +305,16 @@ async function getTotp(text: string, silent = false) {
   }
 }
 
-type OAuthService = "dropbox" | "drive" | "onedrive";
-
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-// PKCE (RFC 7636): binds the authorization code to this browser instance so a
-// code intercepted on the redirect (e.g. via the authenticator.cc relay page)
-// cannot be redeemed by anyone else.
-async function createPkcePair() {
-  const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier)
-  );
-  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
-}
-
-// Secrets and codes belong in the POST body, never in the URL (URLs end up in
-// logs, history and proxies).
-async function postForm(url: string, params: Record<string, string>) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams(params).toString(),
-  });
-  return response.json();
-}
-
-async function getBackupToken(service: string) {
-  if (isChrome && service === "drive") {
-    chrome.identity.getAuthToken(
-      {
-        interactive: true,
-        scopes: ["https://www.googleapis.com/auth/drive.file"],
-      },
-      (value) => {
-        if (!value) {
-          return false;
-        }
-        UserSettings.items.driveToken = value;
-        UserSettings.commitItems();
-        chrome.runtime.sendMessage({ action: "drivetoken", value });
-        return true;
-      }
-    );
-    return;
-  }
-
-  if (service !== "dropbox" && service !== "drive" && service !== "onedrive") {
-    return;
-  }
-
-  try {
-    await runOAuthFlow(service);
-  } catch (error) {
-    // The user closing the consent window rejects launchWebAuthFlow.
-    console.error(error);
-  }
-}
-
-async function runOAuthFlow(service: OAuthService) {
-  const credentials = getCredentials();
-  const state = crypto.randomUUID();
-  const authUrl = new URL(
-    service === "dropbox"
-      ? "https://www.dropbox.com/oauth2/authorize"
-      : service === "drive"
-      ? "https://accounts.google.com/o/oauth2/v2/auth"
-      : "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
-  );
-
-  let redirectUri = chrome.identity.getRedirectURL();
-  let verifier = "";
-  const oneDriveScope = `https://graph.microsoft.com/Files.ReadWrite${
-    UserSettings.items.oneDriveBusiness !== true ? ".AppFolder" : ""
-  } https://graph.microsoft.com/User.Read offline_access`;
-
-  // Every provider now uses the authorization-code flow with PKCE. Dropbox
-  // used the deprecated implicit flow, which puts the access token itself in
-  // the redirect URL fragment.
-  const pkce = await createPkcePair();
-  verifier = pkce.verifier;
-
-  if (service === "dropbox") {
-    authUrl.search = new URLSearchParams({
-      response_type: "code",
-      client_id: credentials.dropbox.client_id,
-      redirect_uri: redirectUri,
-      state,
-      code_challenge: pkce.challenge,
-      code_challenge_method: "S256",
-    }).toString();
-  } else if (service === "drive") {
-    if (navigator.userAgent.indexOf("Edg") !== -1) {
-      redirectUri = "https://authenticator.cc/oauth-edge";
-    } else if (!isFirefox) {
-      redirectUri = "https://authenticator.cc/oauth";
-    }
-
-    authUrl.search = new URLSearchParams({
-      response_type: "code",
-      access_type: "offline",
-      client_id: credentials.drive.client_id,
-      scope: "https://www.googleapis.com/auth/drive.file",
-      prompt: "consent",
-      redirect_uri: redirectUri,
-      state,
-      code_challenge: pkce.challenge,
-      code_challenge_method: "S256",
-    }).toString();
-  } else {
-    authUrl.search = new URLSearchParams({
-      client_id: credentials.onedrive.client_id,
-      response_type: "code",
-      redirect_uri: redirectUri,
-      scope: oneDriveScope,
-      response_mode: "query",
-      prompt: "consent",
-      state,
-      code_challenge: pkce.challenge,
-      code_challenge_method: "S256",
-    }).toString();
-  }
-
-  const responseUrl = await chrome.identity.launchWebAuthFlow({
-    url: authUrl.toString(),
-    interactive: true,
-  });
-  if (!responseUrl) {
-    return;
-  }
-
-  const parsed = new URL(responseUrl);
-  const params = parsed.searchParams;
-
-  if (params.get("error")) {
-    console.error(params.get("error_description") || params.get("error"));
-    return;
-  }
-
-  // CSRF protection. The Google flow on non-Chrome browsers goes through the
-  // third-party relay page https://authenticator.cc/oauth, which we cannot
-  // verify forwards `state`; there the state is checked only if it is present
-  // and PKCE protects the exchange. Every other flow redirects straight back
-  // to the extension, so state is mandatory.
-  const returnedState = params.get("state");
-  const stateOptional =
-    service === "drive" && redirectUri.startsWith("https://authenticator.cc/");
-  if (returnedState ? returnedState !== state : !stateOptional) {
-    console.error("OAuth state mismatch, ignoring response");
-    return;
-  }
-
-  await UserSettings.updateItems();
-
-  const code = params.get("code");
-  if (!code) {
-    return;
-  }
-
-  if (service === "dropbox") {
-    // Public client: PKCE replaces the client secret.
-    const res = await postForm("https://api.dropboxapi.com/oauth2/token", {
-      client_id: credentials.dropbox.client_id,
-      code,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code",
-      code_verifier: verifier,
-    });
-
-    if (res.error || !res.access_token) {
-      console.error(res.error_description || res.error);
-      return;
-    }
-
-    UserSettings.items.dropboxToken = res.access_token;
-    await UserSettings.commitItems();
-    await uploadBackup("dropbox");
-  } else if (service === "drive") {
-    const res = await postForm("https://www.googleapis.com/oauth2/v4/token", {
-      client_id: credentials.drive.client_id,
-      client_secret: credentials.drive.client_secret,
-      code,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code",
-      code_verifier: verifier,
-    });
-
-    if (res.error) {
-      console.error(res.error_description);
-      return;
-    }
-
-    UserSettings.items.driveToken = res.access_token;
-    UserSettings.items.driveRefreshToken = res.refresh_token;
-    await UserSettings.commitItems();
-    await uploadBackup("drive");
-  } else {
-    // The previous implementation POSTed to this endpoint with NO body at
-    // all, so the code could never be exchanged for a token.
-    const res = await postForm(
-      "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-      {
-        client_id: credentials.onedrive.client_id,
-        client_secret: credentials.onedrive.client_secret,
-        scope: oneDriveScope,
-        code,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-        code_verifier: verifier,
-      }
-    );
-
-    if (res.error) {
-      console.error(res.error_description);
-      return;
-    }
-
-    UserSettings.items.oneDriveToken = res.access_token;
-    UserSettings.items.oneDriveRefreshToken = res.refresh_token;
-    await UserSettings.commitItems();
-    await uploadBackup("onedrive");
-  }
-}
-
-async function uploadBackup(service: string) {
-  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
-  const encryption = new Encryption(cachedPassphrase, cachedKeyId);
-
-  switch (service) {
-    case "dropbox":
-      await new Dropbox().upload(encryption);
-      break;
-
-    case "drive":
-      await new Drive().upload(encryption);
-      break;
-
-    case "onedrive":
-      await new OneDrive().upload(encryption);
-      break;
-
-    default:
-      break;
-  }
-}
+// The cloud backup feature (Google Drive, Dropbox, OneDrive) was removed.
+// Delete the OAuth tokens and settings it left in browser storage (including
+// synced storage) so they do not linger. Safe to repeat: it only writes when
+// something is actually there.
+chrome.runtime.onInstalled.addListener(() => {
+  UserSettings.removeLegacyBackupSettings().catch(console.error);
+});
+chrome.runtime.onStartup.addListener(() => {
+  UserSettings.removeLegacyBackupSettings().catch(console.error);
+});
 
 // Show issue page after first install
 chrome.runtime.onInstalled.addListener(async (details) => {

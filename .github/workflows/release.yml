@@ -69,15 +69,6 @@ jobs:
           echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
           echo "Release tag: '${TAG:-<none>}', publish: $PUBLISH, artifact: release-$ARTIFACT"
 
-      - name: Check release secret
-        env:
-          CREDS_FILE_PASSWORD: ${{ secrets.CREDS_FILE_PASSWORD }}
-        run: |
-          if [ -z "$CREDS_FILE_PASSWORD" ]; then
-            echo "::error::Secret CREDS_FILE_PASSWORD is not set. It decrypts scripts/credentials.ts.gpg (the API keys for the production build). A fork needs its own credentials; see scripts/build.sh."
-            exit 1
-          fi
-
       - uses: actions/checkout@v4
 
       - name: Setup Node.js environment
@@ -93,8 +84,6 @@ jobs:
 
       - name: Build
         run: bash scripts/release.sh
-        env:
-          CREDS_FILE_PASSWORD: ${{ secrets.CREDS_FILE_PASSWORD }}
 
       # Always keep the build, so a manual run with "publish" unticked still
       # produces something to download and test.
@@ -118,3 +107,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Release $TAG" \
             --generate-notes
+            

@@ -9,6 +9,7 @@ module.exports = {
   entry: {
     enc: "./test-crypto/enc-test.ts",
     e2e: "./test-crypto/argon-e2e.ts",
+    settings: "./test-crypto/settings-test.ts",
   },
   externals: { "argon2-browser": "commonjs argon2-browser" },
   output: { path: path.resolve(__dirname, "out"), filename: "[name].js" },
